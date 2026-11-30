@@ -244,7 +244,11 @@ export default class Channel extends Module {
 		if ( ! this.settings.get('channel.auto-click-chat') || this.router.current_name !== 'user-home' )
 			return;
 
-		if ( this.router.old_location === this.router.location )
+		// Only leave the user on Home when they switched to it themselves (the
+		// same page already had a view). Twitch first renders a channel page
+		// with no view and only sets Home once it knows the channel is
+		// offline, so that same-page change must still open chat.
+		if ( this.router.old_location === this.router.location && this.router.old_state?.channelView )
 			return;
 
 		this.router.replace(this.router.location, {channelView: 'Watch'});
