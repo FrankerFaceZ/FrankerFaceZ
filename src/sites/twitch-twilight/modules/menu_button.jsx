@@ -57,7 +57,7 @@ export default class MenuButton extends Module {
 		);*/
 
 		this.SunlightNav = this.elemental.define(
-			'sunlight-nav', '.sunlight-top-nav > div > div > div > div:last-child > div',
+			'sunlight-nav', 'nav[class*="topNav"] div:has(> div > div > button[data-a-target="user-menu-toggle"])',
 			Twilight.SUNLIGHT_ROUTES,
 			{attributes: true}, 1
 		);
