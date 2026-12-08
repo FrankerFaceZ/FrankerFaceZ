@@ -48,6 +48,12 @@
 	li li li div { padding-left: 2rem }
 	li li li li div { padding-left: 2.5rem }
 
+	$sel: 'li li li li';
+	@for $i from 5 through 10 {
+		$sel: '#{$sel} li';
+		#{$sel} div { padding-left: #{2.5 + ($i - 4)}rem }
+	}
+
 	.pill {
 		font-size: 0.9rem;
 	}
