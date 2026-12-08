@@ -83,6 +83,15 @@ export default class Scroller extends Module {
 			}
 		});
 
+		this.settings.add('chat.scroller.show-unread', {
+			default: true,
+			ui: {
+				path: 'Chat > Behavior >> Scrolling',
+				title: 'Show the number of new messages while chat is paused.',
+				component: 'setting-check-box'
+			}
+		});
+
 		this.settings.add('chat.scroller.smooth-scroll', {
 			default: 0,
 			ui: {
@@ -152,6 +161,8 @@ export default class Scroller extends Module {
 			for(const inst of this.ChatScroller.instances)
 				inst.ffzMaybeUnpause();
 		});
+
+		this.chat.context.on('changed:chat.scroller.show-unread', () => this.ChatScroller.forceUpdate());
 
 		this.smooth_scroll = this.chat.context.get('chat.scroller.smooth-scroll');
 		this.chat.context.on('changed:chat.scroller.smooth-scroll', val => {
@@ -679,6 +690,8 @@ export default class Scroller extends Module {
 						className: `chat-scroll-footer__placeholder tw-flex tw-justify-content-center tw-relative ${cls}`
 					}, null);
 
+				const unread = t.chat.context.get('chat.scroller.show-unread') ? this.state.unreadCount : 0;
+
 				return createElement('div', {
 					className: `chat-scroll-footer__placeholder tw-flex tw-justify-content-center tw-relative ${cls}`
 				}, createElement('div', {
@@ -686,12 +699,20 @@ export default class Scroller extends Module {
 				}, createElement('button', {
 					className: 'tw-align-items-center tw-align-middle tw-border-bottom-left-radius-medium tw-border-bottom-right-radius-medium tw-border-top-left-radius-medium tw-border-top-right-radius-medium ffz-core-button ffz-core-button--overlay ffz-core-button--text tw-inline-flex tw-interactive tw-justify-content-center tw-overflow-hidden tw-relative',
 					'data-a-target': 'chat-list-footer',
+					style: unread > 0 ? {height: 'auto'} : undefined,
 					onClick: this.ffzFastResume
 				}, createElement('div', {
-					className: 'tw-align-items-center ffz-core-button-label tw-flex tw-flex-grow-0'
+					className: `tw-align-items-center ffz-core-button-label tw-flex tw-flex-grow-0${unread > 0 ? ' tw-pd-y-05' : ''}`
 				}, createElement('div', {
-					className: 'tw-flex-grow-0'
-				}, msg)))));
+					className: 'tw-flex-grow-0 tw-align-center'
+				},
+				createElement('div', null, msg),
+				unread > 0 && createElement('div', null,
+					t.i18n.t('chat.paused.unread', '{count, plural, one {# new message} other {# new messages}}', {
+						count: unread
+					})
+				)
+				)))));
 			}
 
 			// Do the thing~
