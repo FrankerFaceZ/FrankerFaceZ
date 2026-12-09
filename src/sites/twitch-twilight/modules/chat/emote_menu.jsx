@@ -499,6 +499,12 @@ export default class EmoteMenu extends Module {
 						giphy_cooldown={this.props.gifCooldownSecondsRemaining}
 						onSelectGif={this.props.onSelectGif}
 						gif_tier={gif_tier}
+						gif_show_upsell={this.props.giphyFlags?.showUpsell}
+						onSubAtTier2={this._ffz_sub_at_tier2 ??= () => this.handleSubEvent({
+							action: 'click_checkout_button',
+							checkoutButtonTier: '2000',
+							subUpsellSource: 'giphy_keyboard'
+						})}
 						show_gif_dot={this.props.showGifNewItemDot}
 						dismiss_gif_dot={this.props.onDismissGifNewItemDot}
 					/>
@@ -923,6 +929,28 @@ export default class EmoteMenu extends Module {
 					</div>
 				</div>);
 			}
+		}
+
+		this.GifUpsell = function FFZGifUpsell(props) {
+			return (<div class="ffz--gif-upsell tw-pd-2 tw-align-center">
+				<div class="tw-pd-b-05">
+					<strong>{t.i18n.t('emote-menu.gif-upsell', 'Tier 2+ Subscribers now get access to post GIFs in this chat!')}</strong>
+				</div>
+				<div class="tw-c-text-alt-2 tw-pd-b-1">
+					{t.i18n.t('emote-menu.gif-upsell.about', 'Streamer-enabled and may change or be canceled at any time.')}
+				</div>
+				<button
+					class="tw-align-items-center tw-align-middle tw-border-radius-medium ffz-core-button ffz-core-button--primary tw-inline-flex tw-interactive tw-justify-content-center tw-overflow-hidden tw-relative"
+					onClick={props.onSubscribe}
+				>
+					<span class="ffz--gif-upsell__label tw-flex tw-align-items-center tw-pd-x-1">
+						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+							<path fill="currentColor" fillRule="evenodd" clipRule="evenodd" d="M14.026 9.626 12 5.114 9.974 9.626l-4.909.514 3.666 3.28-1.029 4.815L12 15.775l4.298 2.46-1.03-4.816 3.667-3.279-4.91-.514ZM8.62 7.756l-5.525.58c-1.052.11-1.476 1.405-.69 2.109l4.127 3.691-1.153 5.395c-.22 1.028.89 1.828 1.808 1.303L12 18.08l4.812 2.755c.917.525 2.028-.275 1.808-1.303l-1.153-5.395 4.127-3.691c.787-.704.362-2-.69-2.11l-5.525-.578-2.262-5.037c-.43-.96-1.803-.96-2.234 0L8.62 7.757Z" />
+						</svg>
+						<span class="tw-mg-l-05">{t.i18n.t('emote-menu.gif-upsell.button', 'Subscribe at Tier 2 to Unlock')}</span>
+					</span>
+				</button>
+			</div>);
 		}
 
 		this.MenuSection = class FFZMenuSection extends React.Component {
@@ -2785,7 +2813,7 @@ export default class EmoteMenu extends Module {
 
 				state.has_channel_tab = channel.length > 0;
 				state.has_effect_tab = effects.length > 0;
-				state.has_gif_tab = !!(props.giphy_enabled && props.giphy_allowlisted && props.gif_tier >= 2 && Array.isArray(products) && products.some(p => p?.hasGifs));
+				state.has_gif_tab = !!(props.giphy_enabled && props.giphy_allowlisted && Array.isArray(products) && products.some(p => p?.hasGifs));
 				state.hasNewEffects = effects.length > 0 && has_new_effects;
 				state.unlockedEffects = unlocked_effects;
 
@@ -3097,7 +3125,7 @@ export default class EmoteMenu extends Module {
 										class={`emote-picker__tab-content${whisper ? '-whisper' : ''} tw-full-width ffz-emote-menu--scroll-area`}
 										onScroll={this.handleTabScroll}
 									>
-										{tab === 'gif' ? (
+										{tab === 'gif' ? (this.props.gif_tier >= 2 ? (
 											<t.GifSection
 												ref={r => this.gifSection = r}
 												apiKey={this.props.giphy_api_key}
@@ -3109,7 +3137,9 @@ export default class EmoteMenu extends Module {
 												onNotice={this.setGifNotice}
 												onSent={this.props.toggleVisibility}
 											/>
-										) : (
+										) : this.props.gif_show_upsell && (
+											<t.GifUpsell onSubscribe={this.props.onSubAtTier2} />
+										)) : (
 											<>
 												{loading && this.renderLoading()}
 												{!loading && sets && sets.map((data,idx) => data && (! visibility || (! data.emoji && ! data.is_favorites)) && createElement(
