@@ -621,6 +621,16 @@ export default class PlayerBase extends Module {
 			}
 		});
 
+		this.settings.add('player.force-visible', {
+			default: false,
+			ui: {
+				path: 'Player > General >> Playback',
+				title: 'Keep stream quality when the tab is hidden.',
+				description: 'By default, Twitch lowers the stream quality about a minute after the tab or window stops being visible. With this enabled, the player keeps its current quality in the background.',
+				component: 'setting-check-box'
+			}
+		});
+
 		this.settings.add('player.volume-always-shown', {
 			default: false,
 			ui: {
