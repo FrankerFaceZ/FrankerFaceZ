@@ -841,27 +841,33 @@ export default class Input extends Module {
 			const prefix = input[0],
 				i = input.slice(1);
 
+			if ( commands.some(cmd => cmd.runOnEnter && prefix === (cmd.prefix ?? '/') && cmd.name.toLowerCase() === i.toLowerCase()) )
+				return null;
+
 			const sorted = commands
 				.filter(cmd => prefix === (cmd.prefix ?? '/') && inst.doesCommandMatchTerm(cmd, i))
 				.sort(inst.sortCommands);
 
 			const out = [];
 			for(const cmd of sorted) {
-				const arg = cmd.commandArgs?.[0];
-				let selection;
-				if ( arg?.isRequired )
-					selection = `[${arg.name}]`;
+				for(const form of inst.formsOf(cmd)) {
+					const replacement = inst.determineReplacement(cmd, form);
 
-				out.push({
-					current: input,
-					replacement: inst.determineReplacement(cmd),
-					description: cmd.description,
-					element: inst.renderCommandSuggestion(cmd, i),
-					group: cmd.ffz_group ?
-						(Array.isArray(cmd.ffz_group) ? t.i18n.t(...cmd.ffz_group) : cmd.ffz_group)
-						: (inst.determineGroup(cmd) || 'twitch'),
-					selection
-				});
+					const base = [`${cmd.prefix ?? '/'}${cmd.name}`, form.words].filter(Boolean).join(' ');
+					const selection = replacement.length > base.length ? replacement.slice(base.length + 1) : undefined;
+
+					out.push({
+						type: 'command',
+						current: input,
+						replacement,
+						description: form.description,
+						element: inst.renderCommandSuggestion(cmd, form, i),
+						group: cmd.ffz_group ?
+							(Array.isArray(cmd.ffz_group) ? t.i18n.t(...cmd.ffz_group) : cmd.ffz_group)
+							: (inst.determineGroup(cmd) || 'twitch'),
+						selection
+					});
+				}
 			}
 
 			// If we're working with a non-/ prefix, and have no items,
@@ -875,8 +881,9 @@ export default class Input extends Module {
 			return inst.oldCommands(input);
 		} }
 
-		inst.determineReplacement = function(cmd) {
-			const out = inst.oldReplacement(cmd);
+		// Twitch's determineReplacement now takes the form as a second argument
+		inst.determineReplacement = function(cmd, ...args) {
+			const out = inst.oldReplacement.call(this, cmd, ...args);
 			if ( (cmd.prefix ?? '/') !== '/' && out.startsWith('/') )
 				return cmd.prefix + out.slice(1);
 			return out;
@@ -885,10 +892,12 @@ export default class Input extends Module {
 		const React = this.site.getReact(),
 			createElement = React?.createElement;
 
+		// Twitch now calls this with (cmd, form, input), and the description,
+		// arguments and words come from the form.
 		if ( createElement )
-			inst.renderCommandSuggestion = function(cmd, input) {
-				const args = Array.isArray(cmd?.commandArgs)
-					? cmd.commandArgs.map(arg => (<div class={`tw-mg-r-05${arg.isRequired ? '' : ' tw-c-text-alt'}`}>[{arg.name}]</div>))
+			inst.renderCommandSuggestion = function(cmd, form, input) {
+				const args = Array.isArray(form.commandArgs)
+					? form.commandArgs.map(arg => (<div class={`tw-mg-r-05${arg.isRequired ? '' : ' tw-c-text-alt'}`}>[{arg.name}]</div>))
 					: null;
 
 				return (<div class="tw-pd-05">
@@ -897,9 +906,10 @@ export default class Input extends Module {
 							<span>{ cmd.prefix ?? '/' }</span>
 							<span class="tw-semibold">{ cmd.name }</span>
 						</div>
+						{form.words ? <div class="tw-mg-r-05">{ form.words }</div> : null}
 						{args}
 					</div>
-					<p class="tw-c-text-alt-2 ffz-font-size-7">{ cmd.description }</p>
+					<p class="tw-c-text-alt-2 ffz-font-size-7">{ form.description }</p>
 				</div>);
 			}
 	}
