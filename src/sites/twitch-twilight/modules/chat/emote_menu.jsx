@@ -308,7 +308,8 @@ export default class EmoteMenu extends Module {
 					{value: 'channel', title: 'Channel'},
 					{value: 'effect', title: 'Emote Effects'},
 					{value: 'all', title: 'My Emotes'},
-					{value: 'emoji', title: 'Emoji'}
+					{value: 'emoji', title: 'Emoji'},
+					{value: 'gif', title: 'GIFs'}
 				]
 			}
 		});
@@ -1865,7 +1866,7 @@ export default class EmoteMenu extends Module {
 				const value = event.target.value;
 				this.setState(this.filterState(value, this.state));
 
-				if ( this.state.tab === 'gif' && this.gifSection )
+				if ( this.gifSection )
 					this.gifSection.handleQueryChange(value);
 			}
 
@@ -1880,7 +1881,7 @@ export default class EmoteMenu extends Module {
 			}
 
 			handleTabScroll(event) {
-				if ( this.state.tab !== 'gif' || ! this.gifSection )
+				if ( ! this.gifSection )
 					return;
 
 				const el = event.currentTarget,
