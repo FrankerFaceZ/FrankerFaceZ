@@ -39,7 +39,7 @@ function formatTerms(data, flags) {
 
 //const CREATIVE_ID = 488191;
 
-const DIR_ROUTES = ['front-page', 'dir', 'dir-community', 'dir-community-index', 'dir-creative', 'dir-following', 'dir-game-index', 'dir-game-clips', 'dir-game-videos', 'dir-all', 'dir-category', 'user-videos', 'user-clips'];
+const DIR_ROUTES = ['front-page', 'dir', 'dir-community', 'dir-community-index', 'dir-creative', 'dir-following', 'dir-game-index', 'dir-game-clips', 'dir-game-videos', 'dir-all', 'dir-category', 'user-videos', 'user-clips', 'collection'];
 
 
 export default class Directory extends Module {
@@ -63,7 +63,9 @@ export default class Directory extends Module {
 		this.DirectoryCard = this.elemental.define(
 			'directory-card',
 			`article[data-a-target^="video-carousel-card-"],article[data-a-target^="followed-vod-"],article[data-a-target^="card-"],div[data-a-target^="video-tower-card-"] article,div[data-a-target^="clips-card-"] article,.shelf-card__impression-wrapper article,.tw-tower div article`,
-			DIR_ROUTES, null, 0, 0
+			DIR_ROUTES,
+			{childList: true, subtree: true},
+			0, 0
 		);
 
 		this.DirectoryExperimentCard = this.elemental.define(
@@ -545,7 +547,11 @@ export default class Directory extends Module {
 		this.DirectoryExperimentCard.each(el => this.updateExpCard(el));
 
 		this.DirectoryCard.on('mount', this.updateCard, this);
-		this.DirectoryCard.on('mutate', this.updateCard, this);
+		this.DirectoryCard.on('mutate', el => {
+			const cont = el._ffz_top_right;
+			if ( cont && ! cont.isConnected )
+				this.updateCard(el);
+		}, this);
 		this.DirectoryCard.on('unmount', this.clearCard, this);
 		this.DirectoryCard.each(el => this.updateCard(el));
 
@@ -674,7 +680,7 @@ export default class Directory extends Module {
 		this.clearUptime(el);
 		this.clearFlags(el);
 
-		const cont = this._getTopRightContainer(el, for_exp);
+		const cont = this._getTopRightContainer(el, false, for_exp);
 		if ( cont )
 			cont.remove();
 
@@ -895,7 +901,13 @@ export default class Directory extends Module {
 
 
 	_getTopRightContainer(el, should_create = true, for_exp = false) {
-		let cont = el._ffz_top_right ?? el.querySelector('.ffz-top-right');
+		let cont = el._ffz_top_right;
+		if ( cont && ! el.contains(cont) )
+			cont = el._ffz_top_right = null;
+
+		if ( ! cont )
+			cont = el.querySelector('.ffz-top-right');
+
 		if ( cont || ! should_create )
 			return cont;
 
