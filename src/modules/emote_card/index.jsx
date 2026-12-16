@@ -167,7 +167,8 @@ export default class EmoteCard extends Module {
 				query: GET_EMOTE,
 				variables: {
 					emoteID: emote.id
-				}
+				},
+				errorPolicy: 'all'
 			});
 
 			if ( ! result?.data?.emote )
