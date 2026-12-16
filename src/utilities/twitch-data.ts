@@ -711,8 +711,7 @@ export default class TwitchData extends Module {
 
 		// Get the first 50... things.
 		const ids = [...this._waiting_user_ids.keys()].slice(0, 50),
-			remaining = 50 - ids.length,
-			logins = remaining > 0 ? [...this._waiting_user_logins.keys()].slice(0, remaining) : [];
+			logins = ids.length ? [] : [...this._waiting_user_logins.keys()].slice(0, 50);
 
 		let nodes: TwitchBasicUser[];
 
@@ -743,6 +742,11 @@ export default class TwitchData extends Module {
 				if (stored)
 					stored[2](err);
 			}
+
+			this._loading_users = false;
+
+			if ( this._waiting_user_ids.size || this._waiting_user_logins.size )
+				this._loadUsers();
 
 			return;
 		}
@@ -1009,8 +1013,7 @@ export default class TwitchData extends Module {
 
 		// Get the first 50... things.
 		const ids = [...this._waiting_stream_ids.keys()].slice(0, 50),
-			remaining = 50 - ids.length,
-			logins = remaining > 0 ? [...this._waiting_stream_logins.keys()].slice(0, remaining) : [];
+			logins = ids.length ? [] : [...this._waiting_stream_logins.keys()].slice(0, 50);
 
 		let nodes: {
 			id: string;
@@ -1049,6 +1052,11 @@ export default class TwitchData extends Module {
 				if ( stored )
 					stored[2](err);
 			}
+
+			this._loading_streams = false;
+
+			if ( this._waiting_stream_ids.size || this._waiting_stream_logins.size )
+				this._loadStreams();
 
 			return;
 		}
@@ -1152,8 +1160,7 @@ export default class TwitchData extends Module {
 
 		// Get the first 50... things.
 		const ids = [...this._waiting_flag_ids.keys()].slice(0, 50),
-			remaining = 50 - ids.length,
-			logins = remaining > 0 ? [...this._waiting_flag_logins.keys()].slice(0, remaining) : [];
+			logins = ids.length ? [] : [...this._waiting_flag_logins.keys()].slice(0, 50);
 
 		let nodes: {
 			id: string;
@@ -1192,6 +1199,11 @@ export default class TwitchData extends Module {
 					stored[2](err);
 				}
 			}
+
+			this._loading_flags = false;
+
+			if ( this._waiting_flag_ids.size || this._waiting_flag_logins.size )
+				this._loadStreamFlags();
 
 			return;
 		}
