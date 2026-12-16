@@ -2,3 +2,7 @@
 .ffz-hide-thumbnail h4 {
 	filter: blur(0.5rem);
 }
+
+[data-a-target="portrait-clip-grid"] .ffz-hide-thumbnail a[href*="/clip/"]:not(:has(img)) p {
+	filter: blur(0.5rem);
+}

@@ -37,6 +37,10 @@
 	}
 }
 
+[data-a-target="portrait-clip-grid"] .ffz-hide-thumbnail a[href*="/clip/"] img {
+	filter: blur(2.5rem);
+}
+
 .ffz-uptime-element { order: 0; }
 .ffz-flags-element { order: 1; }
 

@@ -17,3 +17,12 @@
 		}
 	}
 }
+
+[data-a-target="portrait-clip-grid"] .ffz-hide-thumbnail a[href*="/clip/"]:has(img) {
+	background: url("https://static-cdn.jtvnw.net/ttv-static/404_preview-320x180.jpg") no-repeat center;
+	background-size: cover;
+
+	img {
+		opacity: 0;
+	}
+}

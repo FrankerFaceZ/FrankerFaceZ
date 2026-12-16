@@ -79,6 +79,11 @@ export default class Directory extends Module {
 			DIR_ROUTES, null, 0, 0
 		);
 
+		this.DirectoryPortraitClipCard = this.elemental.define(
+			'directory-portrait-clip-card', 'div[data-a-target="portrait-clip-grid"] [data-a-target^="portrait-clips-card-"]',
+			DIR_ROUTES, null, 0, 0
+		);
+
 		this.DirectoryShelf = this.fine.define(
 			'directory-shelf',
 			n => n.shouldRenderNode && n.props && n.props.shelf,
@@ -560,6 +565,11 @@ export default class Directory extends Module {
 		//this.DirectoryGameCard.on('unmount', this.clearGameCard, this);
 		this.DirectoryGameCard.each(el => this.updateGameCard(el));
 
+		this.DirectoryPortraitClipCard.on('mount', this.updatePortraitClipCard, this);
+		this.DirectoryPortraitClipCard.on('mutate', this.updatePortraitClipCard, this);
+		this.DirectoryPortraitClipCard.on('unmount', this.clearCard, this);
+		this.DirectoryPortraitClipCard.each(el => this.updatePortraitClipCard(el));
+
 		this.DirectorySorter.on('mount', this.updateSorting, this);
 		this.DirectorySorter.each(el => this.updateSorting(el));
 
@@ -671,6 +681,7 @@ export default class Directory extends Module {
 		this.DirectoryCard.each(el => this.updateCard(el));
 		this.DirectoryExperimentCard.each(el => this.updateExpCard(el));
 		this.DirectoryGameCard.each(el => this.updateGameCard(el));
+		this.DirectoryPortraitClipCard.each(el => this.updatePortraitClipCard(el));
 		this.DirectoryShelf.forceUpdate();
 
 		this.emit(':update-cards');
@@ -709,6 +720,24 @@ export default class Directory extends Module {
 			item = props.item;
 
 		return this._updateCard(el, true, item, props.tracking);
+	}
+
+	updatePortraitClipCard(el) {
+		const parent = this.fine.searchParentNode(el, n => n.memoizedProps?.clip?.slug);
+		if ( ! parent )
+			return;
+
+		const clip = parent.memoizedProps.clip;
+
+		return this._updateCard(el, false, {
+			type: 'clips',
+			slug: clip.slug,
+			title: clip.title,
+			categoryName: clip.game?.name,
+			channelID: clip.broadcaster?.id,
+			channelLogin: clip.broadcaster?.login,
+			viewCount: clip.viewCount
+		}, parent.memoizedProps.tracking);
 	}
 
 	_updateCard(el, for_exp, item, tracking) {
