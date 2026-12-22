@@ -224,6 +224,12 @@ export default class Input extends Module {
 			Twilight.CHAT_ROUTES
 		);
 
+		this.AutocompleteMatchList = this.fine.define(
+			'tab-autocomplete-match-list',
+			n => n && n.groupMatches && n.getIndexWithinLength && n.renderMatchListItem && n.renderMatches,
+			Twilight.CHAT_ROUTES
+		);
+
 		// Implement Twitch's unfinished emote usage object for prioritizing sorting
 		this.EmoteUsageCount = {
 			TriHard: 196568036,
@@ -371,6 +377,38 @@ export default class Input extends Module {
 				this.overrideCommandMatcher(inst);
 		});
 
+		this.AutocompleteMatchList.ready((cls, instances) => {
+			if ( cls._ffz_autocomplete_patched )
+				return;
+
+			cls._ffz_autocomplete_patched = true;
+
+			const old_derived = cls.getDerivedStateFromProps;
+
+			// Keep the exact selected row when only component state changes
+			// (arrow keys, mouse hover). Twitch otherwise re-resolves it by
+			// replacement text and jumps to the last duplicate.
+			cls.getDerivedStateFromProps = function(props, state) {
+				const matches = props && props.matches;
+
+				if ( state && state._ffz_matches === matches && Array.isArray(matches) && matches.includes(state.selectedMatch) )
+					return {
+						selectedMatch: state.selectedMatch,
+						_ffz_matches: matches
+					};
+
+				const out = old_derived ?
+					old_derived.call(this, props, state) :
+					{ selectedMatch: matches && matches[0] };
+
+				out._ffz_matches = matches;
+				return out;
+			}
+
+			for(const inst of instances)
+				this.overrideAutocompleteMatchList(inst);
+		});
+
 		this.ChatInput.on('update', this.updateEmoteCompletion, this);
 		this.ChatInput.on('mount', this.overrideChatInput, this);
 
@@ -380,6 +418,7 @@ export default class Input extends Module {
 		this.EmoteSuggestions.on('mount', this.overrideEmoteMatcher, this);
 		this.MentionSuggestions.on('mount', this.overrideMentionMatcher, this);
 		this.CommandSuggestions.on('mount', this.overrideCommandMatcher, this);
+		this.AutocompleteMatchList.on('mount', this.overrideAutocompleteMatchList, this);
 
 		this.chat.context.on('changed:chat.emotes.animated', this.uncacheTabCompletion, this);
 		this.chat.context.on('changed:chat.emotes.enabled', this.uncacheTabCompletion, this);
@@ -912,6 +951,66 @@ export default class Input extends Module {
 					<p class="tw-c-text-alt-2 ffz-font-size-7">{ form.description }</p>
 				</div>);
 			}
+	}
+
+
+	overrideAutocompleteMatchList(inst) {
+		if ( inst._ffz_autocomplete_fix || typeof inst.handleKeydown !== 'function' )
+			return;
+
+		inst._ffz_autocomplete_fix = true;
+
+		const t = this,
+			old_keydown = inst.handleKeydown;
+
+		inst.handleKeydown = function(evt) {
+			const key = evt && evt.key,
+				is_up = key === 'ArrowUp' || key === 'Up',
+				is_down = key === 'ArrowDown' || key === 'Down';
+
+			if ( ! (is_up || is_down) || ! inst.state?.selectedMatch || ! inst.props?.matches?.length )
+				return old_keydown.call(inst, evt);
+
+			const grouped = inst.groupMatches(),
+				selected = inst.state.selectedMatch,
+				length = grouped.length;
+			let idx = grouped.indexOf(selected);
+
+			if ( idx === -1 ) {
+				t.log.error('The selected match was not found in props.matches.');
+				return;
+			}
+
+			// Step off the current duplicate run. The run may wrap around the
+			// list when the same code is at both the top and the bottom.
+			const replacement = selected.replacement;
+			if ( replacement != null ) {
+				for(let count = 0; count < length; count++) {
+					idx = inst.getIndexWithinLength(idx + (is_up ? -1 : 1), length);
+					if ( grouped[idx].replacement !== replacement )
+						break;
+				}
+
+				// Moving down onto adjacent duplicates lands on the last row.
+				if ( is_down && grouped[idx].replacement != null )
+					while ( idx + 1 < length && grouped[idx + 1].replacement === grouped[idx].replacement )
+						idx++;
+			}
+
+			evt.preventDefault();
+			evt.stopPropagation();
+			inst.disableMouse = true;
+			inst.setState({
+				selectedMatch: grouped[idx]
+			});
+		}
+
+		if ( inst.targetWindow ) {
+			inst.targetWindow.removeEventListener('keydown', old_keydown, true);
+			inst.targetWindow.addEventListener('keydown', inst.handleKeydown, true);
+		}
+
+		inst.forceUpdate();
 	}
 
 
