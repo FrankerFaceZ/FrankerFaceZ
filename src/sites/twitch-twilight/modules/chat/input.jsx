@@ -1348,7 +1348,7 @@ export default class Input extends Module {
 					continue;
 
 				for(const alias of emote.filtered_aliases) {
-					if ( ! alias )
+					if ( ! alias || added_emotes.has(alias) )
 						continue;
 
 					added_emotes.add(alias);
